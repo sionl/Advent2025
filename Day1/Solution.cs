@@ -3,7 +3,7 @@ using Advent2025.Utils;
 
 namespace Advent2025.Day1;
 
-internal class Solution : ISolution
+internal sealed class Solution : ISolution
 {
     private const int DialSize = 100;
     private const int StartPosition = 50;

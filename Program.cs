@@ -4,7 +4,7 @@ public static class Program
 {
     public static void Main()
     {
-        var solver = new Day1.Solution();
+        var solver = new Day5.Solution();
         solver.Run();
     }
 }
