@@ -1,4 +1,5 @@
 ﻿using Advent2025.Interfaces;
+using Advent2025.Utils;
 
 namespace Advent2025.Day1;
 
@@ -9,10 +10,12 @@ internal class Solution : ISolution
 
     public void Run()
     {
-        string[] lines = File.ReadAllText("Day1\\Input1.txt").Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+        string[] lines = FileHelper.ReadFile("Day1\\Input.txt");
 
         int position = StartPosition;
-        int zeroHits = 0;
+
+        int part1ZeroHits = 0;   // end-of-rotation hits (your original logic)
+        long part2ZeroHits = 0;  // all clicks that land on 0
 
         foreach (var rawLine in lines)
         {
@@ -35,28 +38,73 @@ internal class Solution : ISolution
                 throw new InvalidOperationException($"Invalid distance in line: '{line}'");
             }
 
-            distance %= DialSize;
-
-            if (direction == 'L')
+            if (distance < 0)
             {
-                position = (position - distance) % DialSize;
-                if (position < 0)
-                {
-                    position += DialSize;
-                }
-            }
-            else // direction == 'R'
-            {
-                position = (position + distance) % DialSize;
+                throw new InvalidOperationException($"Negative distance not supported in line: '{line}'");
             }
 
+            // PART 2: count all clicks that land on 0 for this rotation,
+            // starting from the current position
+            part2ZeroHits += CountZerosHit(position, direction, distance);
+
+            // Update position for both parts (we can safely mod distance for final position)
+            position = ApplyRotation(position, direction, distance);
+
+            // PART 1: only count if the dial ends on 0 after the rotation
             if (position == 0)
             {
-                zeroHits++;
+                part1ZeroHits++;
             }
         }
 
-        using StreamWriter writer = new StreamWriter("Day1\\Output.txt");
-        writer.Write(zeroHits.ToString());
+        // Save both answers
+        FileHelper.SaveOutput(part1ZeroHits.ToString(), "Day1\\OutputPart1.txt");
+        FileHelper.SaveOutput(part2ZeroHits.ToString(), "Day1\\OutputPart2.txt");
+    }
+
+    private static int ApplyRotation(int position, char direction, int distance)
+    {
+        int distanceModulo = distance % DialSize;
+
+        if (direction == 'L')
+        {
+            // Ensure we never get a negative result
+            position = (position - distanceModulo + DialSize) % DialSize;
+        }
+        else // 'R'
+        {
+            position = (position + distanceModulo) % DialSize;
+        }
+
+        return position;
+    }
+
+    private static long CountZerosHit(int position, char direction, int distance)
+    {
+        if (distance <= 0)
+        {
+            return 0;
+        }
+
+        int firstStep;
+
+        if (direction == 'R')
+        {
+            // Going right: from position to 0 takes (100 - position) steps, unless position == 0
+            firstStep = position == 0 ? DialSize : DialSize - position;
+        }
+        else // 'L'
+        {
+            // Going left: from position to 0 takes position steps, unless position == 0
+            firstStep = position == 0 ? DialSize : position;
+        }
+
+        if (firstStep > distance)
+        {
+            return 0;
+        }
+
+        // First hit at 'firstStep', then every full turn (100 clicks) after that
+        return 1L + (distance - firstStep) / DialSize;
     }
 }
